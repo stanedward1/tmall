@@ -10,6 +10,7 @@ import java.util.List;
 
 import com.tmall.bean.User;
 import com.tmall.util.DBUtil;
+import com.tmall.util.PasswordUtil;
 
 public class UserDAO {
 	public int getTotal() {
@@ -35,7 +36,8 @@ public class UserDAO {
         try (Connection c = DBUtil.getConnection(); PreparedStatement ps = c.prepareStatement(sql);) {
   
             ps.setString(1, bean.getName());
-            ps.setString(2, bean.getPassword());
+            // 优化：新注册密码以哈希存储，不再明文落库
+            ps.setString(2, PasswordUtil.encode(bean.getPassword()));
   
             ps.execute();
   
@@ -69,15 +71,12 @@ public class UserDAO {
     }
   
     public void delete(int id) {
-  
-        try (Connection c = DBUtil.getConnection(); Statement s = c.createStatement();) {
-  
-            String sql = "delete from User where id = " + id;
-  
-            s.execute(sql);
-  
+        // 优化：参数化查询，避免字符串拼接
+        String sql = "delete from User where id = ?";
+        try (Connection c = DBUtil.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ps.execute();
         } catch (SQLException e) {
-  
             e.printStackTrace();
         }
     }
@@ -85,11 +84,11 @@ public class UserDAO {
     public User get(int id) {
         User bean = null;
   
-        try (Connection c = DBUtil.getConnection(); Statement s = c.createStatement();) {
-  
-            String sql = "select * from User where id = " + id;
-  
-            ResultSet rs = s.executeQuery(sql);
+        // 优化：参数化查询，避免字符串拼接
+        String sql = "select * from User where id = ?";
+        try (Connection c = DBUtil.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ResultSet rs = ps.executeQuery();
   
             if (rs.next()) {
                 bean = new User();
@@ -173,27 +172,13 @@ public class UserDAO {
 	}
     
     public User get(String name, String password) {
-        User bean = null;
-          
-        String sql = "select * from User where name = ? and password=?";
-        try (Connection c = DBUtil.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, name);
-            ps.setString(2, password);
-            ResultSet rs =ps.executeQuery();
-  
-            if (rs.next()) {
-                bean = new User();
-                int id = rs.getInt("id");
-                bean.setName(name);
-                bean.setPassword(password);
-                bean.setId(id);
-            }
-  
-        } catch (SQLException e) {
-  
-            e.printStackTrace();
+        // 优化：先按用户名查询，再用 PasswordUtil.matches 比对密码。
+        // 这样既支持新哈希密码，也兼容旧明文数据；避免把密码带入 SQL。
+        User bean = get(name);
+        if (bean != null && PasswordUtil.matches(password, bean.getPassword())) {
+            return bean;
         }
-        return bean;
+        return null;
     }
 
 }

@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  tmall Maven 化构建配置（优化新增）
+  原项目为传统 J2EE 工程：源码在 src/，Web 资源在 web/，依赖 jar 在 web/WEB-INF/lib/，无构建工具。
+  本 pom 保留原有目录结构与自带 jar，仅增加：统一编译、内嵌 Tomcat 启动、跨平台一键运行。
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.tmall</groupId>
+    <artifactId>tmall</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>war</packaging>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.source>8</maven.compiler.source>
+        <maven.compiler.target>8</maven.compiler.target>
+        <tomcat.version>9.0.83</tomcat.version>
+        <server.port>8080</server.port>
+        <context.path>/tmall</context.path>
+    </properties>
+
+    <dependencies>
+        <!-- 原项目自带 jar 位于 web/WEB-INF/lib，通过 system 依赖引入，避免重复下载 -->
+        <dependency>
+            <groupId>local</groupId>
+            <artifactId>servlet-api</artifactId>
+            <version>1.0</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/web/WEB-INF/lib/servlet-api.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>local</groupId>
+            <artifactId>commons-lang</artifactId>
+            <version>1.0</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/web/WEB-INF/lib/commons-lang-2.5.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>local</groupId>
+            <artifactId>commons-fileupload</artifactId>
+            <version>1.0</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/web/WEB-INF/lib/commons-fileupload-1.2.2.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>local</groupId>
+            <artifactId>commons-io</artifactId>
+            <version>1.0</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/web/WEB-INF/lib/commons-io-1.4.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>local</groupId>
+            <artifactId>jstl</artifactId>
+            <version>1.0</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/web/WEB-INF/lib/jstl.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>local</groupId>
+            <artifactId>standard</artifactId>
+            <version>1.0</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/web/WEB-INF/lib/standard.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>local</groupId>
+            <artifactId>log4j</artifactId>
+            <version>1.0</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/web/WEB-INF/lib/log4j-1.2.17.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>local</groupId>
+            <artifactId>mysql-connector</artifactId>
+            <version>1.0</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/web/WEB-INF/lib/mysql-connector-java-5.0.8-bin.jar</systemPath>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <!-- 传统目录：源码 src/，web 资源 web/ -->
+        <sourceDirectory>src</sourceDirectory>
+        <warSourceDirectory>web</warSourceDirectory>
+        <finalName>tmall</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.8.1</version>
+                <configuration>
+                    <source>8</source>
+                    <target>8</target>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-war-plugin</artifactId>
+                <version>3.3.2</version>
+                <configuration>
+                    <failOnMissingWebXml>false</failOnMissingWebXml>
+                </configuration>
+            </plugin>
+            <!-- 内嵌 Tomcat：无需单独安装 Tomcat，mvn tomcat9:run 即可启动 -->
+            <plugin>
+                <groupId>org.apache.tomcat.maven</groupId>
+                <artifactId>tomcat9-maven-plugin</artifactId>
+                <version>3.0.0</version>
+                <configuration>
+                    <port>${server.port}</port>
+                    <path>${context.path}</path>
+                    <warSourceDirectory>${project.basedir}/web</warSourceDirectory>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

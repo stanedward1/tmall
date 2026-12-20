@@ -1,0 +1,22 @@
+# Maven / 构建
+target/
+*.class
+*.war
+
+# 便携工具
+.tools/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 日志
+*.log
